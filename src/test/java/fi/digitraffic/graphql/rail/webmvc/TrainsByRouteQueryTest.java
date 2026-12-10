@@ -1,10 +1,13 @@
 package fi.digitraffic.graphql.rail.webmvc;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.test.web.servlet.ResultActions;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.ResultActions;
+
+import fi.digitraffic.graphql.rail.entities.TrainId;
 
 import static fi.digitraffic.graphql.rail.util.TestDataUtils.HKI;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -98,8 +101,9 @@ public class TrainsByRouteQueryTest extends BaseWebMVCTest {
 
     @Test
     public void shouldSupportStartAndEndDate() throws Exception {
-        // Create a train on 2024-01-01
-        factoryService.getTrainFactory().createBaseTrain(99, LocalDate.of(2024, 1, 1));
+        // Fixed start time keeps the train inside the queried UTC range regardless of when the test runs
+        final ZonedDateTime startTime = ZonedDateTime.of(2024, 1, 1, 8, 0, 0, 0, ZoneId.of("UTC"));
+        factoryService.getTrainFactory().createBaseTrain(new TrainId(99, LocalDate.of(2024, 1, 1)), startTime, 1L);
 
         final String query = """
             {
