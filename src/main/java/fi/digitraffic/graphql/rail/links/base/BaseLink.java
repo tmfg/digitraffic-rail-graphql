@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadPoolExecutor;
 
@@ -11,8 +12,6 @@ import org.apache.commons.lang3.function.TriFunction;
 import org.dataloader.BatchLoaderWithContext;
 import org.dataloader.DataLoader;
 import org.dataloader.DataLoaderRegistry;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -25,7 +24,6 @@ import graphql.schema.DataFetcher;
 import graphql.schema.DataFetchingEnvironment;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.QueryTimeoutException;
 import jakarta.persistence.Tuple;
 import jakarta.persistence.TypedQuery;
 
@@ -35,8 +33,6 @@ import jakarta.persistence.TypedQuery;
 public abstract class BaseLink<KeyType, ParentTOType, ChildEntityType, ChildTOType, ChildFieldType> {
     private static final ThreadPoolExecutor executor = new MdcAwareThreadPoolExecutor(20);
     private static final ThreadPoolExecutor sqlExecutor = new MdcAwareThreadPoolExecutor(10);
-
-    private static final Logger log = LoggerFactory.getLogger(BaseLink.class);
 
     private final int batchLoadSize;
     protected final JpqlWhereBuilder jpqlWhereBuilder;
@@ -229,11 +225,11 @@ public abstract class BaseLink<KeyType, ParentTOType, ChildEntityType, ChildTOTy
                     try {
                         final var map = future.get();
                         resultMap.putAll(map);
-                    } catch (final QueryTimeoutException e) {
-                        log.info("Timeout fetching children", e);
-                        throw new AbortExecutionException(e);
-                    } catch (final Exception e) {
-                        log.error("Exception fetching children", e);
+                    } catch (final ExecutionException e) {
+                        // Logged by ExceptionResolver, once per request
+                        throw new AbortExecutionException(e.getCause());
+                    } catch (final InterruptedException e) {
+                        Thread.currentThread().interrupt();
                         throw new AbortExecutionException(e);
                     }
                 }
