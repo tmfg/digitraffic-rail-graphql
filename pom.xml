@@ -45,11 +45,10 @@
             <version>4.6.0</version>
         </dependency>
 
-        <!-- Do not upgrade to 26.7.0 before db is updated to 8.4! -->
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
-            <version>9.7.0</version>
+            <version>26.10.0</version>
         </dependency>
 
 
